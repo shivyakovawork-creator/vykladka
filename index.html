@@ -481,7 +481,12 @@ function filt(k) { S.filter = k; render(); }
 render();
 if (KEY && GAS) load();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && KEY) load(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+  let reloaded = false;   // новая версия приложения → один раз перезагрузиться
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r && r.update()); });
 </script>
 </body>
 </html>
