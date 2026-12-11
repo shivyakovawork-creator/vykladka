@@ -61,6 +61,10 @@
   .day.d-past { background: #b9b9c3; color: #fff; }
   .card { background: var(--card); border-radius: 18px; margin-bottom: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
   .card.done { opacity: .62; }
+  .donebtn { display: block; width: 100%; margin: 2px 0 10px; padding: 10px; border: 0; border-radius: 14px;
+    background: rgba(23,23,28,.06); color: #6b6b75; font-size: 14px; font-weight: 600; }
+  .mv { margin-left: auto; border: 0; background: none; color: #6b6b75; font-size: 13px; font-weight: 600; padding: 2px 0; }
+  .moved { font-size: 13px; color: #b25e00; margin: -2px 0 8px; }
   .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
   .type { padding: 3px 9px; border-radius: 8px; font-weight: 700; background: #efeff3; }
   .t-reel { background: #ffe9e3; color: #b23a1c; } .t-car { background: #e7efff; color: #234fa8; }
@@ -146,7 +150,7 @@ const KEY = localStorage.getItem('k'), GAS = localStorage.getItem('u');
 
 const S = {
   project: localStorage.getItem('project') || 'aks', filter: 'all', ahead: 0, back: 0, open: {},
-  units: [], media: {}, queue: [], updated: '', loading: false, prepared: {}, prog: {},
+  units: [], media: {}, queue: [], updated: '', loading: false, prepared: {}, prog: {}, showDone: {},
 };
 try {
   const c = JSON.parse(localStorage.getItem('cache') || 'null');
@@ -237,7 +241,7 @@ async function setStatus(id, v) {
   if (!u) return;
   const was = u.post;
   u.post = v; render();
-  try { await post({ action: 'post', id, post: v }); toast(v === 'выложено' ? 'Отмечено: выложено' : v === 'запланировано' ? 'Отмечено: запланировано' : 'Снята отметка'); }
+  try { await post({ action: 'post', id, post: v }); toast(v === 'выложено' ? 'Выложено ✓ Карточка убрана вниз дня' : v === 'запланировано' ? 'Отмечено: запланировано' : 'Снята отметка'); }
   catch (e) { u.post = was; render(); toast('Не сохранилось: ' + e.message); }
   localStorage.setItem('cache', JSON.stringify({ units: S.units, media: S.media, queue: S.queue, updated: S.updated }));
 }
@@ -320,6 +324,7 @@ function card(u) {
   const g = group(u.type), m = S.media[u.id], open = S.open[u.id];
   const files = (m && m.files) || [], imgs = files.filter(f => /^image\//.test(f.mime)), vids = files.filter(f => /^video\//.test(f.mime));
   const st = u.post || 'не запланировано';
+  const mvFrom = u.movedFrom || ((String(u.details || '').match(/^Перенесено из приложения с (\d\d\.\d\d)/) || [])[1] || '');
   const what = [vids.length ? (vids.length > 1 ? vids.length + ' ролика' : 'ролик') : '', imgs.length ? imgs.length + (imgs.length === 1 ? ' картинка' : ' слайдов') : '',
                 m && m.caption ? 'подпись' : ''].filter(Boolean).join(' · ');
   const q = S.queue.filter(x => x.id === u.id && x.kind === 'saved').slice(-1)[0];
@@ -355,13 +360,42 @@ function card(u) {
     <div class="meta"><span class="type ${TYPE_CLASS[g]}">${esc(u.type)}</span>
       ${u.word ? `<span class="word">${esc(u.word)}</span>` : ''}
       <span class="plat">${esc([u.platform, u.time].filter(Boolean).join(' · '))}</span>
-      <span class="rdy ${ready ? 'yes' : 'no'}"><i></i>${ready ? 'готово' : 'не готово'}</span></div>
+      <span class="rdy ${ready ? 'yes' : 'no'}"><i></i>${ready ? 'готово' : 'не готово'}</span>
+      ${st !== 'выложено' ? `<button class="mv" onclick="moveUnit('${u.id}')">📅 Перенести</button>` : ''}</div>
     <div class="topic">${esc(u.topic)}</div>
+    ${mvFrom ? `<div class="moved">📅 Перенесено с ${esc(mvFrom)}</div>` : ''}
     <div class="seg">${STATUSES.map(s => `<button data-v="${s}" class="${s === st ? 'on' : ''}" onclick="setStatus('${u.id}','${s}')">${s === 'не запланировано' ? 'Не запланировано' : s === 'запланировано' ? 'Запланировано' : 'Выложено'}</button>`).join('')}</div>
     <div class="more" onclick="openCard('${u.id}')"><span>${what ? '📎 ' + what : 'материала пока нет'}</span><b>${open ? 'Свернуть' : 'Открыть'}</b></div>
     ${needBtn}
     ${body}
   </div>`;
+}
+
+// ---------------------------------------------------------------- перенос на другой день
+function moveUnit(id) {
+  const u = S.units.find(x => x.id === id); if (!u) return;
+  const inp = document.createElement('input');
+  inp.type = 'date'; inp.value = u.date; inp.min = addDays(TODAY, -7);
+  inp.style.cssText = 'position:fixed;left:50%;top:50%;opacity:0;width:1px;height:1px';
+  document.body.appendChild(inp);
+  const done = async () => {
+    const d = inp.value; inp.remove();
+    if (!d || d === u.date) return;
+    const was = u.date, nice = x => x.slice(8, 10) + '.' + x.slice(5, 7);
+    u.date = d; u.movedFrom = nice(was); render();
+    try {
+      const r = await post({ action: 'move', id, date: d });
+      if (!r.ok) throw new Error(r.error || 'ошибка');
+      await post({ action: 'queue', kind: 'move', id, text: 'Перенос ' + nice(was) + ' → ' + nice(d) + ': ' +
+        [u.type, u.word, u.topic].filter(Boolean).join(' · ') + (id.indexOf('aks-') === 0 ? '\n«АКС план» уже поправлен.' : '\nНужно поправить контент-план и сдвинуть подготовку.') });
+      toast('Перенесено на ' + dayTitle(d) + '. Claude получил задачу');
+    } catch (e) { u.date = was; u.movedFrom = ''; render(); toast('Не перенеслось: ' + e.message); }
+    localStorage.setItem('cache', JSON.stringify({ units: S.units, media: S.media, queue: S.queue, updated: S.updated }));
+  };
+  inp.addEventListener('change', done, { once: true });
+  inp.addEventListener('blur', () => setTimeout(() => inp.isConnected && inp.remove(), 400));
+  inp.focus();
+  try { inp.showPicker(); } catch (e) { inp.click(); }
 }
 
 // ---------------------------------------------------------------- задачи и «нужно сделать»
@@ -399,9 +433,12 @@ function newTaskCard(x) {
 function dayBlock(p, d) {
   const items = projUnits(p).filter(u => u.date === d && (S.filter === 'all' || group(u.type) === S.filter));
   const tasks = S.filter === 'all' ? taskUnits(p, d) : [], added = S.filter === 'all' ? newTasks(p, d) : [];
+  const doneN = items.filter(u => u.post === 'выложено').length;
   const cls = d === TODAY ? 'd-today' : d === TOMORROW ? 'd-tom' : d < TODAY ? 'd-past' : '';
   return `<div class="day ${cls}">${esc(dayTitle(d))}<small>${items.filter(u => u.post === 'выложено').length}/${items.length} выложено</small></div>
-    ${items.map(card).join('') || `<div class="nothing">Контента в плане на этот день нет.</div>`}
+    ${items.filter(u => u.post !== 'выложено').map(card).join('') || (items.length ? `<div class="nothing">Всё на этот день выложено 🎉</div>` : `<div class="nothing">Контента в плане на этот день нет.</div>`)}
+    ${doneN ? `<button class="donebtn" onclick="S.showDone['${p + d}']=!S.showDone['${p + d}'];render()">✓ Выложено: ${doneN} · ${S.showDone[p + d] ? 'скрыть' : 'показать'}</button>` : ''}
+    ${S.showDone[p + d] ? items.filter(u => u.post === 'выложено').map(card).join('') : ''}
     ${tasks.map(taskCard).join('')}${added.map(newTaskCard).join('')}
     ${d >= TODAY ? `<button class="addtask" onclick="addTask('${p}','${d}')">＋ Задача на этот день</button>` : ''}`;
 }
