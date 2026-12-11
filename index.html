@@ -61,6 +61,8 @@
   .day.d-past { background: #b9b9c3; color: #fff; }
   .card { background: var(--card); border-radius: 18px; margin-bottom: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
   .card.done { opacity: .62; }
+  .planlink { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -2px 0 12px; padding: 11px;
+    border-radius: 14px; background: #fff; border: 1.5px solid #17171c; color: #17171c; font-weight: 700; font-size: 15px; text-decoration: none; }
   .donebtn { display: block; width: 100%; margin: 2px 0 10px; padding: 10px; border: 0; border-radius: 14px;
     background: rgba(23,23,28,.06); color: #6b6b75; font-size: 14px; font-weight: 600; }
   .mv { margin-left: auto; border: 0; background: none; color: #6b6b75; font-size: 13px; font-weight: 600; padding: 2px 0; }
@@ -455,6 +457,9 @@ function render() {
   const nextDay = addDays(TODAY, S.ahead + 1), prevDay = addDays(TODAY, -(S.back + 1));
   const today = projUnits(p).filter(u => u.date === TODAY), tt = taskUnits(p, TODAY).length + newTasks(p, TODAY).length;
   const banner = !S.units.length ? '' : `<div class="sum">Сегодня: <b>${today.length}</b> ${today.length === 1 ? 'единица' : today.length > 1 && today.length < 5 ? 'единицы' : 'единиц'} контента, выложено ${today.filter(u => u.post === 'выложено').length}${tt ? ` · задач: ${tt}` : ''}</div>`;
+  const near = projUnits(p).filter(u => u.url).sort((a, b) => Math.abs(new Date(a.date) - new Date(TODAY)) - Math.abs(new Date(b.date) - new Date(TODAY)))[0];
+  const planUrl = near ? near.url.replace(/&range=.*$/, '') : '';
+  const planBtn = planUrl ? `<a class="planlink" href="${esc(planUrl)}" target="_blank" rel="noopener">📋 Открыть контент-план${near.tab ? ' · ' + esc(near.tab) : ''}</a>` : '';
   app.innerHTML = `<header>
       <div class="top"><h1>Выкладка</h1><div class="upd">${S.loading ? 'обновляю…' : S.updated ? 'обновлено ' + S.updated : ''}</div>
         <button class="icon-btn${S.loading ? ' spin' : ''}" onclick="load()" aria-label="Обновить"><span>⟳</span></button></div>
@@ -462,7 +467,7 @@ function render() {
         return `<button class="tab${k === p ? ' on' : ''}" onclick="pick('${k}')">${n}${h ? `<span class="dot">${h}</span>` : ''}</button>`; }).join('')}</div>
       <div class="chips">${FILTERS.map(([k, n]) => `<button class="chip${k === S.filter ? ' on' : ''}" onclick="filt('${k}')">${n}</button>`).join('')}</div>
     </header>
-    <main>${banner}
+    <main>${banner}${planBtn}
       ${!S.units.length ? `<div class="empty">${S.loading ? 'Загружаю план…' : 'Здесь пока пусто.'}</div>` : ahead.map(d => dayBlock(p, d)).join('')}
       ${S.units.length ? `<button class="next" onclick="S.ahead++;render()">Показать следующий день: ${esc(dayTitle(nextDay))} ↓</button>
         ${S.ahead ? `<button class="prev" onclick="S.ahead=0;render();scrollTo(0,0)">Свернуть до сегодня</button>` : ''}
