@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Выкладка">
+<meta name="theme-color" content="#f4f4f6">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Выкладка</title>
+<style>
+  :root {
+    --bg: #f4f4f6; --card: #fff; --ink: #17171c; --mute: #7a7a85; --line: #e6e6ea;
+    --accent: #17171c; --ok: #2f9e55; --plan: #2f6fe0; --warn: #e0662f;
+    --safe-top: env(safe-area-inset-top); --safe-bot: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  header { background: #17171c; color: #fff; padding: calc(var(--safe-top) + 12px) 14px 14px;
+    border-radius: 0 0 24px 24px; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+  header .upd { color: #a8a8b3; }
+  header .icon-btn { background: #2a2a31; color: #fff; box-shadow: none; }
+  header .tab { background: #2a2a31; color: #fff; box-shadow: none; }
+  header .tab.on { background: #d4ff3a; color: #17171c; }
+  header .chip { border-color: #3a3a43; color: #b9b9c3; }
+  header .chip.on { border-color: #d4ff3a; color: #d4ff3a; }
+  .top { display: flex; align-items: center; gap: 10px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -.02em; flex: 1; }
+  .upd { font-size: 12px; color: var(--mute); text-align: right; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); display: grid; place-items: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06); font-size: 18px; }
+  .icon-btn.spin span { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .tab { padding: 9px 4px 8px; border-radius: 12px; background: var(--card); font-weight: 600; font-size: 15px; position: relative;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .tab.on { background: var(--ink); color: #fff; }
+  .tab .dot { position: absolute; top: -4px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--warn); color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; margin: 10px -14px 0; padding: 0 14px 2px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: transparent; border: 1px solid var(--line);
+    font-size: 14px; color: var(--mute); }
+  .chip.on { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+  main { padding: 4px 12px calc(var(--safe-bot) + 96px); max-width: 720px; margin: 0 auto; }
+  .banner { margin: 8px 2px 4px; padding: 12px 14px; border-radius: 14px; background: #fff4ec; color: #8a3b12; font-size: 14px; }
+  .banner.good { background: #ecf7ef; color: #1f6b3a; }
+  .day { position: sticky; top: calc(var(--safe-top) + 6px); z-index: 4; margin: 20px 0 10px; padding: 11px 14px;
+    border-radius: 14px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; align-items: center;
+    background: #3b3b45; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  .day small { font-weight: 600; font-size: 13px; opacity: .85; }
+  .day.d-today { background: #d4ff3a; color: #17171c; }
+  .day.d-tom { background: var(--warn); color: #fff; }
+  .day.d-past { background: #b9b9c3; color: #fff; }
+  .card { background: var(--card); border-radius: 18px; margin-bottom: 10px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .card.done { opacity: .62; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+  .type { padding: 3px 9px; border-radius: 8px; font-weight: 700; background: #efeff3; }
+  .t-reel { background: #ffe9e3; color: #b23a1c; } .t-car { background: #e7efff; color: #234fa8; }
+  .t-trial { background: #f3e8ff; color: #6b32a8; } .t-post { background: #e6f6ec; color: #23703f; }
+  .word { padding: 3px 9px; border-radius: 8px; border: 1px dashed #c9c9d1; font-weight: 700; letter-spacing: .02em; }
+  .plat { color: var(--mute); }
+  .topic { margin: 9px 0 10px; font-size: 16px; font-weight: 500; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #f0f0f3; border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { padding: 8px 2px; border-radius: 9px; font-size: 13px; color: var(--mute); font-weight: 600; }
+  .seg button.on[data-v="не запланировано"] { background: #fff; color: var(--warn); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .seg button.on[data-v="запланировано"] { background: var(--plan); color: #fff; }
+  .seg button.on[data-v="выложено"] { background: var(--ok); color: #fff; }
+  .more { margin-top: 10px; font-size: 14px; color: var(--mute); display: flex; justify-content: space-between; align-items: center; }
+  .more b { color: var(--ink); font-weight: 600; }
+  .open { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .media { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -14px; padding: 0 14px 6px; }
+  .media img, .media video, .media .ph { flex: 0 0 auto; height: 260px; max-width: 86%; border-radius: 12px; background: #eee;
+    scroll-snap-align: start; object-fit: cover; }
+  .media .ph { width: 200px; display: grid; place-items: center; color: var(--mute); font-size: 13px; text-align: center; padding: 10px; }
+  .cap { white-space: pre-wrap; font-size: 14px; background: #f7f7f9; border-radius: 12px; padding: 12px; max-height: 210px;
+    overflow: auto; margin-top: 8px; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .act { padding: 13px 8px; border-radius: 13px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; }
+  .act.light { background: #efeff3; color: var(--ink); }
+  .act.full { grid-column: 1 / -1; }
+  .act:disabled { opacity: .45; }
+  .q { margin-top: 8px; font-size: 13px; color: var(--mute); }
+  .det { font-size: 13px; color: var(--mute); white-space: pre-wrap; margin-top: 8px; }
+  .empty { text-align: center; color: var(--mute); padding: 40px 20px; }
+  .past { display: block; margin: 14px auto 0; color: var(--mute); font-size: 14px; padding: 10px; }
+  .next { display: block; width: 100%; margin: 18px 0 6px; padding: 15px; border-radius: 16px; background: #17171c; color: #fff;
+    font-weight: 700; font-size: 16px; }
+  .prev { display: block; width: 100%; margin: 6px 0; padding: 13px; border-radius: 16px; background: #e4e4ea; color: var(--ink);
+    font-weight: 600; font-size: 15px; }
+  .sec { margin: 26px 4px 6px; font-size: 13px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
+  .sum { margin: 12px 2px 0; padding: 12px 14px; border-radius: 14px; background: #fff; font-size: 15px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .sum b { font-size: 17px; }
+  .task { background: #fffbe6; border: 1px solid #f1e3a6; }
+  .t-task { background: #ffe9a8; color: #7a5a00; }
+  .addtask { display: block; width: 100%; padding: 12px; border-radius: 14px; border: 1.5px dashed #c9c9d1; color: var(--mute);
+    font-weight: 600; font-size: 15px; margin-bottom: 10px; }
+  .need { margin-top: 10px; width: 100%; padding: 11px; border-radius: 12px; background: #fff1e8; color: #a3460f; font-weight: 700; font-size: 14px; }
+  .need.sent { background: #eef3ff; color: #234fa8; }
+  .rdy { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--mute); }
+  .rdy i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .rdy.yes i { background: #2fbf5b; box-shadow: 0 0 0 0 rgba(47,191,91,.6); animation: pulse 1.6s infinite; }
+  .rdy.no i { background: #e5484d; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(47,191,91,.6); } 70% { box-shadow: 0 0 0 8px rgba(47,191,91,0); } 100% { box-shadow: 0 0 0 0 rgba(47,191,91,0); } }
+  .nothing { color: var(--mute); font-size: 14px; margin: 4px 6px 12px; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--safe-bot) + 24px); transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 14px; font-size: 15px; opacity: 0;
+    transition: .25s; pointer-events: none; z-index: 20; max-width: 88%; text-align: center; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .login { padding: 60px 24px; text-align: center; }
+  .login input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--line); font-size: 16px; margin: 14px 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const PROJECTS = [['aks', 'Дима'], ['tronina', 'Тронина'], ['kireeva', 'Киреева'], ['helios', 'HELIOS']];
+const FILTERS = [['all', 'Все'], ['reel', 'Рилсы'], ['car', 'Карусели'], ['post', 'Посты'], ['trial', 'Пробные']];
+const STATUSES = ['не запланировано', 'запланировано', 'выложено'];
+const SKIP = /^(задача|вебинар|реклама)$/i;
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+function group(type) {
+  const t = String(type || '').toLowerCase();
+  if (/пробн/.test(t)) return 'trial';
+  if (/карусел/.test(t)) return 'car';
+  if (/рилс|отзыв|reels/.test(t)) return 'reel';
+  if (/пост|email|статья|сторис|youtube/.test(t)) return 'post';
+  return 'other';
+}
+const TYPE_CLASS = { reel: 't-reel', car: 't-car', trial: 't-trial', post: 't-post', other: '' };
+
+// ---------------------------------------------------------------- ключ и данные
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get('k')) { localStorage.setItem('k', hash.get('k')); localStorage.setItem('u', hash.get('u') || ''); }
+const KEY = localStorage.getItem('k'), GAS = localStorage.getItem('u');
+
+const S = {
+  project: localStorage.getItem('project') || 'aks', filter: 'all', ahead: 0, back: 0, open: {},
+  units: [], media: {}, queue: [], updated: '', loading: false, prepared: {}, prog: {},
+};
+try {
+  const c = JSON.parse(localStorage.getItem('cache') || 'null');
+  if (c) Object.assign(S, { units: c.units || [], media: c.media || {}, queue: c.queue || [], updated: c.updated || '' });
+} catch (e) {}
+
+async function api(params) {
+  const r = await fetch(GAS + '?' + new URLSearchParams(Object.assign({ key: KEY }, params)));
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'ошибка');
+  return j;
+}
+async function post(body) {
+  const r = await fetch(GAS, { method: 'POST', body: JSON.stringify(Object.assign({ key: KEY }, body)) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'ошибка');
+  return j;
+}
+
+async function load() {
+  if (S.loading) return;
+  S.loading = true; render();
+  try {
+    const [plan, media] = await Promise.all([api({}), api({ media: '1' }).catch(() => ({ units: S.media }))]);
+    S.units = plan.units || []; S.queue = plan.queue || []; S.media = media.units || {};
+    S.updated = new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
+    localStorage.setItem('cache', JSON.stringify({ units: S.units, media: S.media, queue: S.queue, updated: S.updated }));
+  } catch (e) {
+    toast('Не обновилось: ' + e.message + '. Показываю последнее.');
+  }
+  S.loading = false; render();
+}
+
+// ---------------------------------------------------------------- даты
+function iso(d) { return d.toLocaleDateString('sv', { timeZone: 'Europe/Moscow' }); }
+const TODAY = iso(new Date()), TOMORROW = iso(new Date(Date.now() + 864e5)), YESTERDAY = iso(new Date(Date.now() - 864e5));
+function dayTitle(d, wd) {
+  const p = d.split('-'), nice = (+p[2]) + ' ' + MONTHS[+p[1] - 1];
+  if (d === TODAY) return 'Сегодня, ' + nice;
+  if (d === TOMORROW) return 'Завтра, ' + nice;
+  if (d === YESTERDAY) return 'Вчера, ' + nice;
+  wd = wd || ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(d + 'T12:00:00Z').getUTCDay()];
+  return wd + ', ' + nice;
+}
+
+// ---------------------------------------------------------------- подпись: без хэштегов-дат и разметки
+function cleanCaption(t) {
+  return String(t || '')
+    .replace(/#[\p{L}\d_]*?(\d{1,2}[._-]?(янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)[\p{L}]*|\d{1,2}[._]\d{1,2}([._]\d{2,4})?)[\p{L}\d_]*/giu, '')
+    .replace(/\*\*(.+?)\*\*/gs, '$1')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1$2')
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+// ---------------------------------------------------------------- файлы с Диска (по кускам, с кэшем)
+async function fileBlob(f, onProg) {
+  const cache = await caches.open('vyk-files');
+  const hit = await cache.match('/f/' + f.id);
+  if (hit) return hit.blob();
+  const first = await api({ file: f.id, part: 0 });
+  const parts = [first];
+  if (onProg) onProg(1, first.parts);
+  for (let i = 1; i < first.parts; i += 3) {
+    const batch = [];
+    for (let k = i; k < Math.min(first.parts, i + 3); k++) batch.push(api({ file: f.id, part: k }));
+    parts.push(...await Promise.all(batch));
+    if (onProg) onProg(parts.length, first.parts);
+  }
+  parts.sort((a, b) => a.part - b.part);
+  const bufs = parts.map(p => Uint8Array.from(atob(p.b64), c => c.charCodeAt(0)));
+  const blob = new Blob(bufs, { type: f.mime || first.mime });
+  try { await cache.put('/f/' + f.id, new Response(blob, { headers: { 'Content-Type': blob.type } })); } catch (e) {}
+  return blob;
+}
+const urls = {};
+async function fileUrl(f, onProg) {
+  if (!urls[f.id]) urls[f.id] = URL.createObjectURL(await fileBlob(f, onProg));
+  return urls[f.id];
+}
+
+// ---------------------------------------------------------------- действия
+async function setStatus(id, v) {
+  const u = S.units.find(x => x.id === id);
+  if (!u) return;
+  const was = u.post;
+  u.post = v; render();
+  try { await post({ action: 'post', id, post: v }); toast(v === 'выложено' ? 'Отмечено: выложено' : v === 'запланировано' ? 'Отмечено: запланировано' : 'Снята отметка'); }
+  catch (e) { u.post = was; render(); toast('Не сохранилось: ' + e.message); }
+  localStorage.setItem('cache', JSON.stringify({ units: S.units, media: S.media, queue: S.queue, updated: S.updated }));
+}
+
+async function copyCaption(id) {
+  const m = S.media[id];
+  const text = cleanCaption(m && m.caption);
+  try { await navigator.clipboard.writeText(text); toast('Подпись скопирована'); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove(); toast('Подпись скопирована');
+  }
+}
+
+async function prepare(id) {
+  const files = (S.media[id] || {}).files || [];
+  S.prepared[id] = 'loading'; render();
+  try {
+    const out = [];
+    for (const f of files) {
+      const b = await fileBlob(f);
+      out.push(new File([b], f.name.replace(/^\d\d_/, ''), { type: b.type || f.mime }));
+    }
+    S.prepared[id] = out;
+  } catch (e) { S.prepared[id] = null; toast('Не скачалось: ' + e.message); }
+  render();
+}
+
+async function saveFiles(id) {
+  const files = S.prepared[id];
+  if (!Array.isArray(files)) return;
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); } catch (e) { if (e.name !== 'AbortError') toast('Не получилось: ' + e.message); }
+    return;
+  }
+  files.forEach(f => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+}
+
+async function toSaved(id) {
+  try { await post({ action: 'queue', kind: 'saved', id }); toast('Отправлю в «Избранное», как только ноутбук на связи');
+    S.queue.push({ id, kind: 'saved', status: 'ждёт', at: 'сейчас' }); render(); }
+  catch (e) { toast('Не получилось: ' + e.message); }
+}
+
+async function openCard(id) {
+  S.open[id] = !S.open[id]; render();
+  if (!S.open[id]) return;
+  const m = S.media[id];
+  if (!m) return;
+  for (const f of m.files.slice(0, 12)) {
+    if (/^image\//.test(f.mime)) {
+      fileUrl(f).then(u => { const el = document.querySelector(`[data-f="${f.id}"]`); if (el) el.outerHTML = `<img src="${u}" data-f="${f.id}" alt="">`; })
+        .catch(() => {});
+    }
+  }
+}
+async function playVideo(fid, id) {
+  const f = ((S.media[id] || {}).files || []).find(x => x.id === fid);
+  if (!f || S.prog[fid]) return;
+  const show = t => { S.prog[fid] = t; const el = document.querySelector(`[data-f="${fid}"]`); if (el && el.tagName === 'DIV') el.textContent = 'Загружаю ролик… ' + t; };
+  show(Math.max(1, Math.round(f.size / 1048576 * 5)) + ' сек');
+  try {
+    await fileUrl(f, (a, b) => b > 1 && show(Math.round(a / b * 100) + '%'));
+    delete S.prog[fid]; render();
+  } catch (e) { delete S.prog[fid]; render(); toast('Ролик не загрузился, нажмите ещё раз'); }
+}
+
+// ---------------------------------------------------------------- отрисовка
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+let toastT;
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+
+function projUnits(p) { return S.units.filter(u => u.project === p && !SKIP.test(u.type)); }
+function holes(p) { return projUnits(p).filter(u => u.date === TODAY && u.post !== 'выложено').length; }
+
+function card(u) {
+  const g = group(u.type), m = S.media[u.id], open = S.open[u.id];
+  const files = (m && m.files) || [], imgs = files.filter(f => /^image\//.test(f.mime)), vids = files.filter(f => /^video\//.test(f.mime));
+  const st = u.post || 'не запланировано';
+  const what = [vids.length ? (vids.length > 1 ? vids.length + ' ролика' : 'ролик') : '', imgs.length ? imgs.length + (imgs.length === 1 ? ' картинка' : ' слайдов') : '',
+                m && m.caption ? 'подпись' : ''].filter(Boolean).join(' · ');
+  const q = S.queue.filter(x => x.id === u.id && x.kind === 'saved').slice(-1)[0];
+  const mk = S.queue.filter(x => x.id === u.id && x.kind === 'make').slice(-1)[0];
+  const ready = files.length > 0 || /готов|одобрен|сделан|выложен|опубликован/i.test(u.srcStatus || '') || u.post === 'выложено';
+  const needBtn = ready ? '' : mk ? `<button class="need sent" disabled>⏳ Отправлено на создание · ${esc(mk.status)}</button>`
+    : `<button class="need" onclick="needMake('${u.id}')">Отправить в реализацию</button>`;
+  let body = '';
+  if (open) {
+    const media = files.length ? `<div class="media">${files.map(f => /^video\//.test(f.mime)
+        ? (urls[f.id] ? `<video src="${urls[f.id]}" data-f="${f.id}" controls playsinline></video>`
+          : `<div class="ph" data-f="${f.id}" onclick="playVideo('${f.id}','${u.id}')">${S.prog[f.id] ? 'Загружаю ролик… ' + S.prog[f.id] : '▶︎ Посмотреть ролик<br>' + Math.max(1, Math.round(f.size / 1048576)) + ' МБ'}</div>`)
+        : urls[f.id] ? `<img src="${urls[f.id]}" data-f="${f.id}" alt="">` : `<div class="ph" data-f="${f.id}">…</div>`).join('')}</div>` : '';
+    const prep = S.prepared[u.id];
+    const saveBtn = !files.length ? '' : prep === 'loading' ? `<button class="act light" disabled>Скачиваю…</button>`
+      : Array.isArray(prep) ? `<button class="act" onclick="saveFiles('${u.id}')">Сохранить в Фото</button>`
+      : `<button class="act light" onclick="prepare('${u.id}')">Скачать ${vids.length && !imgs.length ? 'ролик' : imgs.length > 1 ? 'слайды' : 'файлы'}</button>`;
+    const copyBtn = m && m.caption ? `<button class="act" onclick="copyCaption('${u.id}')">Скопировать подпись</button>` : '';
+    const savedBtn = u.type === 'пост TG' && m && m.meta && m.meta.post_md
+      ? `<button class="act light full" onclick="toSaved('${u.id}')">Отправить в «Избранное» с премиум-эмодзи</button>` : '';
+    const acts = [copyBtn, saveBtn, savedBtn].filter(Boolean);
+    body = `<div class="open">${media}
+      ${m && m.caption ? `<div class="cap">${esc(cleanCaption(m.caption))}</div>` : ''}
+      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
+      ${q ? `<div class="q">«Избранное»: ${esc(q.status)}${q.result ? ', ' + esc(q.result) : ''}</div>` : ''}
+      ${!m ? `<div class="det">Материал ещё не на Диске. Появится, когда ноутбук разложит файлы (раз в 15 минут).</div>` : ''}
+      ${m && m.meta && m.meta.note ? `<div class="det">${esc(m.meta.note)}</div>` : ''}
+      ${u.details ? `<div class="det">${esc(u.details)}</div>` : ''}
+      ${u.srcStatus ? `<div class="det">В плане: ${esc(u.srcStatus)}</div>` : ''}
+    </div>`;
+  }
+  return `<div class="card${st === 'выложено' && !open ? ' done' : ''}" id="c-${u.id}">
+    <div class="meta"><span class="type ${TYPE_CLASS[g]}">${esc(u.type)}</span>
+      ${u.word ? `<span class="word">${esc(u.word)}</span>` : ''}
+      <span class="plat">${esc([u.platform, u.time].filter(Boolean).join(' · '))}</span>
+      <span class="rdy ${ready ? 'yes' : 'no'}"><i></i>${ready ? 'готово' : 'не готово'}</span></div>
+    <div class="topic">${esc(u.topic)}</div>
+    <div class="seg">${STATUSES.map(s => `<button data-v="${s}" class="${s === st ? 'on' : ''}" onclick="setStatus('${u.id}','${s}')">${s === 'не запланировано' ? 'Не запланировано' : s === 'запланировано' ? 'Запланировано' : 'Выложено'}</button>`).join('')}</div>
+    <div class="more" onclick="openCard('${u.id}')"><span>${what ? '📎 ' + what : 'материала пока нет'}</span><b>${open ? 'Свернуть' : 'Открыть'}</b></div>
+    ${needBtn}
+    ${body}
+  </div>`;
+}
+
+// ---------------------------------------------------------------- задачи и «нужно сделать»
+function addDays(d, n) { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+function taskUnits(p, d) { return S.units.filter(u => u.project === p && u.date === d && /^задача$/i.test(u.type)); }
+function newTasks(p, d) { return S.queue.filter(x => x.kind === 'task' && x.id === 'new-' + p + '-' + d); }
+async function enqueue(body, okText) {
+  try { await post(Object.assign({ action: 'queue' }, body)); toast(okText);
+    S.queue.push({ id: body.id, kind: body.kind, text: body.text || '', status: 'ждёт', at: 'сейчас' }); render(); }
+  catch (e) { toast('Не получилось: ' + e.message); }
+}
+function needMake(id) {
+  const u = S.units.find(x => x.id === id); if (!u) return;
+  enqueue({ kind: 'make', id, text: [u.date, u.type, u.word, u.topic].filter(Boolean).join(' · ') }, 'Отправила на создание');
+}
+function sendTask(id) {
+  const u = S.units.find(x => x.id === id); if (!u) return;
+  enqueue({ kind: 'task', id, text: u.topic + (u.details ? '\n' + u.details : '') }, 'Задача отправлена в работу');
+}
+function addTask(p, d) {
+  const t = (prompt('Что нужно сделать? (' + PROJECTS.find(x => x[0] === p)[1] + ', ' + dayTitle(d) + ')') || '').trim();
+  if (t) enqueue({ kind: 'task', id: 'new-' + p + '-' + d, text: t }, 'Задача отправлена в работу');
+}
+function taskCard(u) {
+  const q = S.queue.filter(x => x.id === u.id && x.kind === 'task').slice(-1)[0];
+  return `<div class="card task"><div class="meta"><span class="type t-task">задача</span><span class="plat">${esc(u.srcStatus || '')}</span></div>
+    <div class="topic">${esc(u.topic)}</div>${u.details ? `<div class="det">${esc(u.details)}</div>` : ''}
+    ${q ? `<button class="need sent" disabled>⏳ В работе · ${esc(q.status)}${q.result ? ', ' + esc(q.result) : ''}</button>`
+        : `<button class="need" onclick="sendTask('${u.id}')">Отправить в работу</button>`}</div>`;
+}
+function newTaskCard(x) {
+  return `<div class="card task"><div class="meta"><span class="type t-task">задача</span><span class="plat">добавлена ${esc(x.at)}</span></div>
+    <div class="topic">${esc(x.text)}</div><button class="need sent" disabled>⏳ ${esc(x.status)}${x.result ? ', ' + esc(x.result) : ''}</button></div>`;
+}
+function dayBlock(p, d) {
+  const items = projUnits(p).filter(u => u.date === d && (S.filter === 'all' || group(u.type) === S.filter));
+  const tasks = S.filter === 'all' ? taskUnits(p, d) : [], added = S.filter === 'all' ? newTasks(p, d) : [];
+  const cls = d === TODAY ? 'd-today' : d === TOMORROW ? 'd-tom' : d < TODAY ? 'd-past' : '';
+  return `<div class="day ${cls}">${esc(dayTitle(d))}<small>${items.filter(u => u.post === 'выложено').length}/${items.length} выложено</small></div>
+    ${items.map(card).join('') || `<div class="nothing">Контента в плане на этот день нет.</div>`}
+    ${tasks.map(taskCard).join('')}${added.map(newTaskCard).join('')}
+    ${d >= TODAY ? `<button class="addtask" onclick="addTask('${p}','${d}')">＋ Задача на этот день</button>` : ''}`;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (!KEY || !GAS) {
+    app.innerHTML = `<div class="login"><h1>Выкладка</h1><p>Откройте ссылку для входа из бота «Штаб» один раз, потом добавьте на экран «Домой».</p></div>`;
+    return;
+  }
+  const p = S.project;
+  const ahead = []; for (let i = 0; i <= S.ahead; i++) ahead.push(addDays(TODAY, i));
+  const back = []; for (let i = 1; i <= S.back; i++) back.push(addDays(TODAY, -i));
+  const nextDay = addDays(TODAY, S.ahead + 1), prevDay = addDays(TODAY, -(S.back + 1));
+  const today = projUnits(p).filter(u => u.date === TODAY), tt = taskUnits(p, TODAY).length + newTasks(p, TODAY).length;
+  const banner = !S.units.length ? '' : `<div class="sum">Сегодня: <b>${today.length}</b> ${today.length === 1 ? 'единица' : today.length > 1 && today.length < 5 ? 'единицы' : 'единиц'} контента, выложено ${today.filter(u => u.post === 'выложено').length}${tt ? ` · задач: ${tt}` : ''}</div>`;
+  app.innerHTML = `<header>
+      <div class="top"><h1>Выкладка</h1><div class="upd">${S.loading ? 'обновляю…' : S.updated ? 'обновлено ' + S.updated : ''}</div>
+        <button class="icon-btn${S.loading ? ' spin' : ''}" onclick="load()" aria-label="Обновить"><span>⟳</span></button></div>
+      <div class="tabs">${PROJECTS.map(([k, n]) => { const h = holes(k);
+        return `<button class="tab${k === p ? ' on' : ''}" onclick="pick('${k}')">${n}${h ? `<span class="dot">${h}</span>` : ''}</button>`; }).join('')}</div>
+      <div class="chips">${FILTERS.map(([k, n]) => `<button class="chip${k === S.filter ? ' on' : ''}" onclick="filt('${k}')">${n}</button>`).join('')}</div>
+    </header>
+    <main>${banner}
+      ${!S.units.length ? `<div class="empty">${S.loading ? 'Загружаю план…' : 'Здесь пока пусто.'}</div>` : ahead.map(d => dayBlock(p, d)).join('')}
+      ${S.units.length ? `<button class="next" onclick="S.ahead++;render()">Показать следующий день: ${esc(dayTitle(nextDay))} ↓</button>
+        ${S.ahead ? `<button class="prev" onclick="S.ahead=0;render();scrollTo(0,0)">Свернуть до сегодня</button>` : ''}
+        ${back.length ? `<div class="sec">Прошлые дни</div>${back.map(d => dayBlock(p, d)).join('')}` : ''}
+        <button class="prev" onclick="S.back++;render()">Показать прошлый день: ${esc(dayTitle(prevDay))}</button>` : ''}
+    </main>`;
+}
+function pick(k) { S.ahead = 0; S.back = 0; S.project = k; localStorage.setItem('project', k); window.scrollTo(0, 0); render(); }
+function filt(k) { S.filter = k; render(); }
+
+render();
+if (KEY && GAS) load();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && KEY) load(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
