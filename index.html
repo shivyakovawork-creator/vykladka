@@ -332,7 +332,8 @@ function card(u) {
                 m && m.caption ? 'подпись' : ''].filter(Boolean).join(' · ');
   const q = S.queue.filter(x => x.id === u.id && x.kind === 'saved').slice(-1)[0];
   const mk = S.queue.filter(x => x.id === u.id && x.kind === 'make').slice(-1)[0];
-  const ready = files.length > 0 || /готов|одобрен|сделан|выложен|опубликован/i.test(u.srcStatus || '') || /готов|одобрен/i.test(u.agent || '') || u.post === 'выложено';
+  const srcOk = /готов|одобрен|сделан|выложен|опубликован/i.test(u.srcStatus || '') && !/не\s*готов|нужен|нет\b/i.test(u.srcStatus || '');
+  const ready = files.length > 0 || srcOk || /готов|одобрен/i.test(u.agent || '') || u.post === 'выложено';
   const needBtn = ready ? '' : mk ? `<button class="need sent" disabled>⏳ Отправлено на создание · ${esc(mk.status)}</button>`
     : `<button class="need" onclick="needMake('${u.id}')">Отправить в реализацию</button>`;
   let body = '';
@@ -405,10 +406,15 @@ function moveUnit(id) {
 function addDays(d, n) { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
 function taskUnits(p, d) { return S.units.filter(u => u.project === p && u.date === d && /^задача$/i.test(u.type)); }
 function newTasks(p, d) { return S.queue.filter(x => x.kind === 'task' && x.id === 'new-' + p + '-' + d); }
+const sending = {};
 async function enqueue(body, okText) {
+  const key = body.kind + '|' + body.id + '|' + (/^new-/.test(body.id) ? body.text : '');
+  if (sending[key]) return;            // повторные нажатия, пока идёт отправка
+  sending[key] = true; toast('Отправляю…');
   try { await post(Object.assign({ action: 'queue' }, body)); toast(okText);
     S.queue.push({ id: body.id, kind: body.kind, text: body.text || '', status: 'ждёт', at: 'сейчас' }); render(); }
   catch (e) { toast('Не получилось: ' + e.message); }
+  finally { delete sending[key]; }
 }
 function needMake(id) {
   const u = S.units.find(x => x.id === id); if (!u) return;
