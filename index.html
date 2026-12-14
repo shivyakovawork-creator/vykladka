@@ -332,7 +332,7 @@ function card(u) {
                 m && m.caption ? 'подпись' : ''].filter(Boolean).join(' · ');
   const q = S.queue.filter(x => x.id === u.id && x.kind === 'saved').slice(-1)[0];
   const mk = S.queue.filter(x => x.id === u.id && x.kind === 'make').slice(-1)[0];
-  const srcOk = /готов|одобрен|сделан|выложен|опубликован/i.test(u.srcStatus || '') && !/не\s*готов|нужен|нет\b/i.test(u.srcStatus || '');
+  const srcOk = /готов|одобрен|сделан|выложен|опубликован/i.test(u.srcStatus || '') && !/не\s*готов|нужен|нет(?![а-яё])/i.test(u.srcStatus || '');
   const ready = files.length > 0 || srcOk || /готов|одобрен/i.test(u.agent || '') || u.post === 'выложено';
   const needBtn = ready ? '' : mk ? `<button class="need sent" disabled>⏳ Отправлено на создание · ${esc(mk.status)}</button>`
     : `<button class="need" onclick="needMake('${u.id}')">Отправить в реализацию</button>`;
